@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Windows.Forms;
+using System.Text.RegularExpressions;
 using DemoSS.Models;
 
 namespace DemoSS
@@ -18,45 +19,121 @@ namespace DemoSS
 
         private void LoadPartnerData()
         {
-            // Показываем имя партнёра в заголовке
+            // Заголовок
             lblTitle.Text = $"Редактирование: {_partner.Name}";
 
-            dataGridView1.Columns.Clear();
-            dataGridView1.Rows.Clear();
+            // Заполняем поля данными из базы
+            textBoxName.Text = _partner.Name;
+            comboBoxType.Text = _partner.Type;
+            textBoxDirector.Text = _partner.Director;
+            textBoxPhone.Text = FormatPhone(_partner.Phone);
+        }
 
-            // Добавляем колонки
-            dataGridView1.Columns.Add(new DataGridViewTextBoxColumn
+        private void TextBoxLetters_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            // Разрешаем буквы, пробел и управляющие символы
+            if (!char.IsLetter(e.KeyChar) && e.KeyChar != ' ' && !char.IsControl(e.KeyChar))
             {
-                Name = "Column",
-                HeaderText = "Поле"
-            });
+                e.Handled = true;
+            }
+        }
 
-            dataGridView1.Columns.Add(new DataGridViewTextBoxColumn
+        private void TextBoxPhone_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            // Только цифры и управляющие символы
+            if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
             {
-                Name = "Value",
-                HeaderText = "Значение",
-            });
+                e.Handled = true;
+            }
+        }
 
-            // Заполняем данными
-            dataGridView1.Rows.Add("Название", _partner.Name);
-            dataGridView1.Rows.Add("Тип", _partner.Type);
-            dataGridView1.Rows.Add("Директор", _partner.Director);
-            dataGridView1.Rows.Add("Телефон", _partner.Phone);
-            dataGridView1.Rows.Add("Рейтинг", _partner.Rating.ToString());
-            dataGridView1.Rows.Add("Всего потрачено", _partner.TotalSpent.ToString());
+        private void TextBoxPhone_TextChanged(object sender, EventArgs e)
+        {
+            TextBox tb = sender as TextBox;
+            if (tb == null) return;
+
+            int cursorPos = tb.SelectionStart;
+            int textLen = tb.Text.Length;
+
+            // Только цифры
+            string digits = GetOnlyDigits(tb.Text);
+
+            // Максимум 10 цифр
+            if (digits.Length > 10)
+                digits = digits.Substring(0, 10);
+
+            // Форматируем
+            string formatted = FormatPhone(digits);
+
+            if (tb.Text != formatted)
+            {
+                tb.Text = formatted;
+                int newCursorPos = cursorPos + (tb.Text.Length - textLen);
+                tb.SelectionStart = Math.Max(0, Math.Min(newCursorPos, tb.Text.Length));
+            }
         }
 
         private void btnSave_Click(object sender, EventArgs e)
         {
+            // Валидация Name
+            if (string.IsNullOrWhiteSpace(textBoxName.Text))
+            {
+                MessageBox.Show("Введите название!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxName.Focus();
+                return;
+            }
+            if (!Regex.IsMatch(textBoxName.Text, @"^[А-Яа-яA-Za-z\s]+$"))
+            {
+                MessageBox.Show("Название должно содержать только буквы!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxName.Focus();
+                return;
+            }
+
+            // Валидация Type
+            if (string.IsNullOrWhiteSpace(comboBoxType.Text))
+            {
+                MessageBox.Show("Выберите тип!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                comboBoxType.Focus();
+                return;
+            }
+
+            // Валидация Director
+            if (string.IsNullOrWhiteSpace(textBoxDirector.Text))
+            {
+                MessageBox.Show("Введите имя директора!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxDirector.Focus();
+                return;
+            }
+            if (!Regex.IsMatch(textBoxDirector.Text, @"^[А-Яа-яA-Za-z\s]+$"))
+            {
+                MessageBox.Show("Имя директора должно содержать только буквы!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxDirector.Focus();
+                return;
+            }
+
+            // Валидация Phone
+            if (string.IsNullOrWhiteSpace(textBoxPhone.Text))
+            {
+                MessageBox.Show("Введите номер телефона!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxPhone.Focus();
+                return;
+            }
+
+            string phoneDigits = GetOnlyDigits(textBoxPhone.Text);
+            if (phoneDigits.Length != 10)
+            {
+                MessageBox.Show("Номер телефона должен содержать 10 цифр (XXX XXX XX XX)!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxPhone.Focus();
+                return;
+            }
+
+            // Сохранение
             try
             {
-                _partner.Name = dataGridView1.Rows[0].Cells[1].Value?.ToString();
-                _partner.Type = dataGridView1.Rows[1].Cells[1].Value?.ToString();
-                _partner.Director = dataGridView1.Rows[2].Cells[1].Value?.ToString();
-                _partner.Phone = dataGridView1.Rows[3].Cells[1].Value?.ToString();
-                _partner.Rating = int.Parse(dataGridView1.Rows[4].Cells[1].Value?.ToString() ?? "0");
-                _partner.TotalSpent = decimal.Parse(dataGridView1.Rows[5].Cells[1].Value?.ToString() ?? "0");
-
+                _partner.Name = textBoxName.Text.Trim();
+                _partner.Type = comboBoxType.Text.Trim();
+                _partner.Director = textBoxDirector.Text.Trim();
+                _partner.Phone = phoneDigits;
                 _partner.Discount = PartnerCard.CalculateDiscount(_partner.TotalSpent);
 
                 using (var db = new Connect())
@@ -64,22 +141,21 @@ namespace DemoSS
                     db.Partners.Update(_partner);
                     db.SaveChanges();
                 }
+
+                this.DialogResult = DialogResult.OK;
                 Close();
-                //MainForm.LoadPartners(); не хочет((
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка при сохранении: {ex.Message}", "Ошибка",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
             var result = MessageBox.Show(
-                $"Вы действительно хотите удалить партнера \"{_partner.Name}\"?\n\n" +
-                "Все связанные заявки также будут удалены!",
-                "Подтверждение удаления",
+                $"Удалить партнера \"{_partner.Name}\"?\nВсе заявки будут удалены!",
+                "Подтверждение",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
@@ -89,35 +165,43 @@ namespace DemoSS
                 {
                     using (var db = new Connect())
                     {
-                        // Сначала удаляем связанные заявки
                         var requests = db.Requests.Where(r => r.PartnerId == _partner.Id).ToList();
                         db.Requests.RemoveRange(requests);
-
-                        // Затем удаляем партнера
                         db.Partners.Remove(_partner);
                         db.SaveChanges();
                     }
 
-                    MessageBox.Show("Партнер успешно удален!", "Успех",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Партнер успешно удален!", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     this.DialogResult = DialogResult.OK;
-                    this.Close();
+                    Close();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Ошибка при удалении: {ex.Message}", "Ошибка",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
-        //Я БАЛБЕС ДОБАВИЛ ЭТУ Х 3 РАЗА ВО ВСЕ ФОРМЫ ГДЕ ИДЕТ эта штука
-        //private int CalculateDiscount(decimal totalSpent)
-        //{
-        //    if (totalSpent >= 100000) return 20;
-        //    else if (totalSpent >= 50000) return 15;
-        //    else if (totalSpent >= 25000) return 10;
-        //    else if (totalSpent >= 10000) return 5;
-        //    else return 0;
-        //}
+
+        private string FormatPhone(string digits)
+        {
+            if (string.IsNullOrEmpty(digits))
+                return "";
+
+            digits = GetOnlyDigits(digits);
+
+            if (digits.Length != 10)
+                return digits;
+
+            return $"{digits.Substring(0, 3)} {digits.Substring(3, 3)} {digits.Substring(6, 2)} {digits.Substring(8, 2)}";
+        }
+
+        // Только цифры из строки
+        private string GetOnlyDigits(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return "";
+
+            return new string(text.Where(char.IsDigit).ToArray());
+        }
     }
 }

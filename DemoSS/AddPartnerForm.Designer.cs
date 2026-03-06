@@ -70,6 +70,7 @@
             // 
             // comboBoxType
             // 
+            comboBoxType.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBoxType.FormattingEnabled = true;
             comboBoxType.Items.AddRange(new object[] { "ЗАО", "ОАО", "ООО", "АО", "ИП", "ГУП", "МУП", "ПАО" });
             comboBoxType.Location = new Point(144, 12);
