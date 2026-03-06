@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="dbDemo.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure query browser pragmas" current="0"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="4168"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="Managers" custom_title="0" dock_id="2" table="4,8:mainManagers"/><dock_state state="000000ff00000000fd0000000100000002000003e1000002befc0100000002fb000000160064006f0063006b00420072006f00770073006500310100000000000003e10000000000000000fb000000160064006f0063006b00420072006f00770073006500320100000000ffffffff0000012800ffffff000002680000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings/></tab_browse><tab_sql><sql name="SQL 1*">UPDATE Partners SET TotalSpent = 0 WHERE TotalSpent IS NULL;
+UPDATE Partners SET Discount = 0 WHERE Discount IS NULL;
+INSERT INTO Managers (Name, Surname, Patronymic) VALUES 
+('Иван', 'Петров', 'Сергеевич'),
+('Анна', 'Сидорова', 'Алексеевна'),
+('Сергей', 'Козлов', 'Дмитриевич');
+
+-- 2. Товары
+INSERT INTO Products (Type, Name, Price) VALUES 
+('Электроника', 'Ноутбук ASUS', 45000),
+('Электроника', 'Мышь Logitech', 1500),
+('Электроника', 'Клавиатура Razer', 5000),
+('Офис', 'Стол офисный', 12000),
+('Офис', 'Стул офисный', 8000),
+('Канцелярия', 'Бумага A4', 300),
+('Канцелярия', 'Ручки (набор)', 150);
+
+-- 3. Партнёры
+INSERT INTO Partners (Company_name, Type, INN, Adres, Director_name, Phone, Email, Rating, TotalSpent, Discount) VALUES 
+('ООО Ромашка', 'Опт', '7701234567', 'Москва, ул. Ленина 1', 'Иванов И.И.', '+7 495 111-22-33', 'info@romashka.ru', 5, 0, 0),
+('ИП Смирнов', 'Розница', '7709876543', 'СПб, Невский 10', 'Смирнов А.А.', '+7 812 444-55-66', 'smirnov@mail.ru', 3, 0, 0),
+('АО Технопарк', 'Опт', '7705555555', 'Казань, ул. Пушкина 5', 'Петров П.П.', '+7 843 777-88-99', 'tech@park.ru', 8, 0, 0),
+('ООО Вектор', 'Дилер', '7703333333', 'Екатеринбург, ул. Мира 20', 'Сидоров С.С.', '+7 343 222-33-44', 'vector@mail.ru', 6, 0, 0),
+('ИП Козлова', 'Розница', '7708888888', 'Новосибирск, пр. Ленина 50', 'Козлова Е.В.', '+7 383 555-66-77', 'kozlova@mail.ru', 4, 0, 0);
+
+-- 4. Заявки (для расчёта скидок)
+INSERT INTO Requests (Company_name, Quantity, Manager, Date, Price, Articl) VALUES 
+-- ООО Ромашка (много покупок → скидка 20%)
+('ООО Ромашка', 10, 1, '2025-01-01', 45000, 1),
+('ООО Ромашка', 50, 1, '2025-01-05', 1500, 2),
+('ООО Ромашка', 100, 2, '2025-01-10', 300, 6),
+
+-- ИП Смирнов (мало покупок → скидка 5%)
+('ИП Смирнов', 5, 2, '2025-01-08', 8000, 5),
+
+-- АО Технопарк (средне → скидка 15%)
+('АО Технопарк', 20, 3, '2025-01-03', 12000, 4),
+('АО Технопарк', 10, 3, '2025-01-12', 5000, 3),
+
+-- ООО Вектор (средне → скидка 10%)
+('ООО Вектор', 30, 1, '2025-01-06', 1500, 2),
+('ООО Вектор', 50, 2, '2025-01-09', 300, 6),
+
+-- ИП Козлова (почти нет → скидка 0%)
+('ИП Козлова', 2, 3, '2025-01-15', 150, 7);</sql><current_tab id="0"/></tab_sql></sqlb_project>
